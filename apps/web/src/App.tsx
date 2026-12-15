@@ -64,7 +64,9 @@ interface ImportResult {
   successes: Array<{ productNo: string; action: "created" | "updated" }>;
   errors: Array<{
     productNo?: string;
-    rowNumbers: number[];
+    rowNumber?: number;
+    rowNumbers?: number[];
+    field?: string;
     message: string;
   }>;
 }
@@ -347,13 +349,17 @@ function App() {
     setError("");
     setNotice("");
     try {
+      const payload = toPayload(form);
+      const editingProductNo = selectedProductNo.trim();
+      const isEditing = editingProductNo.length > 0;
+      const productNo = isEditing ? editingProductNo : payload.productNo;
       const result = await request<{
         action: "created" | "updated";
         device: DeviceSnapshot;
-      }>("/api/devices", {
-        method: "POST",
+      }>(isEditing ? `/api/devices/${encodeURIComponent(productNo)}` : "/api/devices", {
+        method: isEditing ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(toPayload(form)),
+        body: JSON.stringify({ ...payload, productNo }),
       });
       setSelectedProductNo(result.device.productNo);
       setForm(fromDevice(result.device));
@@ -578,8 +584,8 @@ function App() {
                   </span>
                   {importResult.errors.map((importError, index) => (
                     <p key={`${importError.productNo ?? "row"}-${index}`}>
-                      {importError.productNo || "未识别设备"}（第{" "}
-                      {importError.rowNumbers.join(", ")} 行）：{importError.message}
+                      {importError.productNo || "未识别设备"}（
+                      {formatImportErrorLocation(importError)}）：{importError.message}
                     </p>
                   ))}
                 </div>
@@ -631,6 +637,7 @@ function App() {
                     value={form.productNo}
                     onChange={(event) => updateForm("productNo", event.target.value)}
                     placeholder="例如 PT-001"
+                    readOnly={Boolean(selectedProductNo)}
                   />
                 </Field>
                 <Field label="设备名称">
@@ -903,6 +910,19 @@ function fieldLabel(field: (typeof numberFields)[number]): string {
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "操作失败，请稍后重试。";
+}
+
+function formatImportErrorLocation(error: {
+  rowNumber?: number;
+  rowNumbers?: number[];
+  field?: string;
+}): string {
+  const rowNumbers =
+    error.rowNumbers ??
+    (error.rowNumber === undefined ? [] : [error.rowNumber]);
+  const location =
+    rowNumbers.length > 0 ? `第 ${rowNumbers.join(", ")} 行` : "未识别行";
+  return error.field ? `${location}，字段 ${error.field}` : location;
 }
 
 export default App;
