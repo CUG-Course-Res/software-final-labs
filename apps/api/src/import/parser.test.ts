@@ -20,7 +20,7 @@ const headers = [
 
 describe("parseImportFile", () => {
   it("parses CSV rows and preserves source row numbers", () => {
-    const rows = parseImportFile(
+    const result = parseImportFile(
       csvBuffer([
         headers,
         values("PT-001", "PT1", "20", "19.6", "20.4", "20"),
@@ -29,8 +29,9 @@ describe("parseImportFile", () => {
       "inspection.csv",
     );
 
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows[0]).toMatchObject({
       rowNumber: 2,
       productNo: "PT-001",
       productName: "二次压降检测仪",
@@ -44,7 +45,7 @@ describe("parseImportFile", () => {
         measuredValue: 20,
       },
     });
-    expect(rows[1]).toMatchObject({
+    expect(result.rows[1]).toMatchObject({
       rowNumber: 3,
       detail: {
         itemCode: "CT1",
@@ -65,7 +66,7 @@ describe("parseImportFile", () => {
       type: "buffer",
       bookType: "xlsx",
     });
-    const [row] = parseImportFile(buffer, "inspection.xlsx");
+    const [row] = parseImportFile(buffer, "inspection.xlsx").rows;
 
     expect(row).toMatchObject({
       rowNumber: 2,
@@ -97,29 +98,98 @@ describe("parseImportFile", () => {
     ).toThrowError('Missing required column "measuredValue".');
   });
 
-  it("reports the row and field for malformed decimal values", () => {
-    let error: unknown;
-    try {
-      parseImportFile(
+  it("collects malformed rows while preserving valid rows", () => {
+    const result = parseImportFile(
+      csvBuffer([
+        headers,
+        values("PT-003", "PT1", "not-a-number", "19.6", "20.4", "20"),
+        values("PT-004", "PT1", "20", "19.6", "20.4", "20"),
+      ]),
+      "inspection.csv",
+    );
+
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]?.productNo).toBe("PT-004");
+    expect(result.errors).toEqual([
+      {
+        productNo: "PT-003",
+        rowNumber: 2,
+        field: "targetPoint",
+        message:
+          'Row 2, field "targetPoint" must be a finite decimal number.',
+      },
+    ]);
+  });
+
+  it("keeps UTF-8 Chinese headers and values readable", () => {
+    const result = parseImportFile(
+      Buffer.concat([
+        Buffer.from([0xef, 0xbb, 0xbf]),
         csvBuffer([
           headers,
-          values("PT-003", "PT1", "not-a-number", "19.6", "20.4", "20"),
+          values("PT-005", "PT1", "20", "19.6", "20.4", "20"),
         ]),
-        "inspection.csv",
-      );
-    } catch (caught) {
-      error = caught;
-    }
-
-    expect(error).toMatchObject({
-      code: "INVALID_IMPORT_FILE",
-      rowNumber: 2,
-      field: "targetPoint",
-    });
-    expect(error).toHaveProperty(
-      "message",
-      'Row 2, field "targetPoint" must be a finite decimal number.',
+      ]),
+      "inspection.csv",
     );
+
+    expect(result.rows[0]).toMatchObject({
+      productNo: "PT-005",
+      productName: "二次压降检测仪",
+      manufacturer: "Acme",
+      origin: "中国",
+    });
+    expect(result.errors).toEqual([]);
+  });
+
+  it("collects missing values and invalid dates for the same row", () => {
+    const result = parseImportFile(
+      csvBuffer([
+        headers,
+        [
+          "",
+          "二次压降检测仪",
+          "Acme",
+          "Model-1",
+          "中国",
+          "2026-01-01",
+          "not-a-date",
+          "",
+          "100 V",
+          "",
+          "19.6",
+          "20.4",
+          "20",
+        ],
+      ]),
+      "inspection.csv",
+    );
+
+    expect(result.rows).toEqual([]);
+    expect(result.errors).toEqual([
+      {
+        rowNumber: 2,
+        field: "productNo",
+        message: 'Row 2, field "productNo" must not be empty.',
+      },
+      {
+        rowNumber: 2,
+        field: "inspectionAt",
+        message:
+          'Row 2, field "inspectionAt" must be a valid ISO date string.',
+      },
+      {
+        rowNumber: 2,
+        field: "itemCode",
+        message: 'Row 2, field "itemCode" must not be empty.',
+      },
+      {
+        rowNumber: 2,
+        field: "targetPoint",
+        message:
+          'Row 2, field "targetPoint" must be a finite decimal number.',
+      },
+    ]);
   });
 });
 

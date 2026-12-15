@@ -75,8 +75,15 @@ measuredValue
 Each following row represents one experiment project. Multiple rows with the
 same `productNo` are grouped into the same device by the application layer.
 Dates must be ISO date strings , and measurement fields must be decimal
-numbers. The parser keeps the source spreadsheet row number so malformed
-values can be reported with their field.
+numbers. CSV files are read as UTF-8 , so Chinese device and manufacturer names
+are preserved. The parser keeps the source spreadsheet row number and field
+name for malformed rows.
+
+File structure errors , such as an empty file , a missing header , a missing
+required column , or an unsupported extension , return HTTP 400. A malformed
+data row does not stop the remaining rows : valid rows are grouped by
+`productNo` and saved , while invalid rows are returned in the response with
+their row number , field , message , and readable `productNo` when available.
 
 ## Verify
 
