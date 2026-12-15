@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="264" viewBox="0 0 740 264">
+  <style>
+    @media screen and (prefers-color-scheme: dark) {
+      text { fill: #edf4fb; }
+      g[stroke="#808080"] { stroke: #bac9d8; }
+      g[stroke="#00b878"] { stroke: #54e3ae; }
+    }
+  </style>
+  <g fill="none" stroke="#808080" stroke-width="1.2">
+    <path d="M135 132H168 M298 132H332 M444 132H480 M574 132H609"/>
+    <path d="M67.66 62.97L72.23 106 M106.81 106L163.39 59.75 M75 158V201"/>
+    <path d="M388 63V106 M388 158V201"/>
+    <path d="M576.61 59.75L633.19 106 M667.77 106L672.34 62.97 M665 158V201"/>
+  </g>
+  <g fill="none" stroke="#00b878" stroke-width="1.8">
+    <rect x="15" y="106" width="120" height="52"/>
+    <ellipse cx="65" cy="38" rx="54" ry="25"/>
+    <ellipse cx="190" cy="38" rx="54" ry="25"/>
+    <ellipse cx="75" cy="226" rx="54" ry="25"/>
+    <polygon points="168,132 233,93 298,132 233,171"/>
+    <rect x="332" y="106" width="112" height="52"/>
+    <ellipse cx="388" cy="38" rx="54" ry="25"/>
+    <ellipse cx="388" cy="226" rx="54" ry="25"/>
+    <polygon points="480,132 527,93 574,132 527,171"/>
+    <rect x="609" y="106" width="112" height="52"/>
+    <ellipse cx="550" cy="38" rx="54" ry="25"/>
+    <ellipse cx="675" cy="38" rx="54" ry="25"/>
+    <ellipse cx="665" cy="226" rx="54" ry="25"/>
+  </g>
+  <g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" text-anchor="middle" fill="#161616">
+    <text x="75" y="138">被检测设备</text>
+    <text x="65" y="44">产品编号</text>
+    <text x="190" y="44">产品名称</text>
+    <text x="75" y="232">制造商</text>
+    <text x="151" y="123">1</text>
+    <text x="233" y="138">接受检定</text>
+    <text x="315" y="123">N</text>
+    <text x="388" y="138">检定记录</text>
+    <text x="388" y="44">记录标识</text>
+    <text x="388" y="232">送检日期</text>
+    <text x="462" y="123">1</text>
+    <text x="527" y="138">包含</text>
+    <text x="591" y="123">N</text>
+    <text x="665" y="138">实验明细</text>
+    <text x="550" y="44">项目</text>
+    <text x="675" y="44">目标点</text>
+    <text x="665" y="232">实测数据</text>
+  </g>
+</svg>

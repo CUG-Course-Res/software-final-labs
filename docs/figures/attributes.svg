@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="320" viewBox="0 0 740 320">
+  <style>
+    @media screen and (prefers-color-scheme: dark) {
+      text { fill: #edf4fb; }
+      g[stroke="#808080"] { stroke: #bac9d8; }
+      g[stroke="#00b878"] { stroke: #54e3ae; }
+    }
+  </style>
+  <g fill="none" stroke="#808080" stroke-width="1.2">
+    <path d="M86.62 58.91L157.47 134 M182 61V134 M277.38 58.91L206.53 134
+             M86.62 261.09L157.47 186 M182 259V186 M277.38 261.09L206.53 186"/>
+    <path d="M370 116V134 M370 186V204"/>
+    <path d="M462.62 58.91L533.47 134 M558 61V134 M653.38 58.91L582.53 134
+             M462.62 261.09L533.47 186 M558 259V186 M653.38 261.09L582.53 186"/>
+  </g>
+  <g fill="none" stroke="#00b878" stroke-width="1.8">
+    <rect x="118" y="134" width="128" height="52"/>
+    <ellipse cx="65" cy="36" rx="54" ry="25"/>
+    <ellipse cx="182" cy="36" rx="54" ry="25"/>
+    <ellipse cx="299" cy="36" rx="54" ry="25"/>
+    <ellipse cx="65" cy="284" rx="54" ry="25"/>
+    <ellipse cx="182" cy="284" rx="54" ry="25"/>
+    <ellipse cx="299" cy="284" rx="54" ry="25"/>
+    <rect x="306" y="134" width="128" height="52"/>
+    <ellipse cx="370" cy="91" rx="54" ry="25"/>
+    <ellipse cx="370" cy="229" rx="54" ry="25"/>
+    <rect x="494" y="134" width="128" height="52"/>
+    <ellipse cx="441" cy="36" rx="54" ry="25"/>
+    <ellipse cx="558" cy="36" rx="54" ry="25"/>
+    <ellipse cx="675" cy="36" rx="54" ry="25"/>
+    <ellipse cx="441" cy="284" rx="54" ry="25"/>
+    <ellipse cx="558" cy="284" rx="54" ry="25"/>
+    <ellipse cx="675" cy="284" rx="54" ry="25"/>
+  </g>
+  <g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" text-anchor="middle" fill="#161616">
+    <text x="182" y="166">被检测设备</text>
+    <text x="65" y="42">产品编号</text>
+    <text x="182" y="42">产品名称</text>
+    <text x="299" y="42">产品型号</text>
+    <text x="65" y="290">制造商</text>
+    <text x="182" y="290">生产日期</text>
+    <text x="299" y="290">产地</text>
+    <text x="370" y="166">检定记录</text>
+    <text x="370" y="97">记录标识</text>
+    <text x="370" y="235">送检日期</text>
+    <text x="558" y="166">实验明细</text>
+    <text x="441" y="42">项目</text>
+    <text x="558" y="42">档位</text>
+    <text x="675" y="42">目标点</text>
+    <text x="441" y="290">数据下限</text>
+    <text x="558" y="290">数据上限</text>
+    <text x="675" y="290">实测数据</text>
+  </g>
+</svg>

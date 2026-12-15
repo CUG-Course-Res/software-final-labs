@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="910" viewBox="0 0 740 910">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#526b84"/>
+    </marker>
+  </defs>
+  <style>
+    @media screen and (prefers-color-scheme: dark) {
+      text, circle[fill] { fill: #edf4fb; }
+      g[stroke] { stroke: #b6cee5; }
+      marker path { fill: #b6cee5; }
+    }
+  </style>
+  <g fill="none" stroke="#526b84" stroke-width="1.5" stroke-linejoin="round">
+    <rect x="8" y="8" width="724" height="894"/>
+    <path d="M370 8V902M8 50H732"/>
+    <circle cx="190" cy="73" r="8" fill="#23384b" stroke="none"/>
+    <path d="M190 99L282 135L190 171L98 135Z"/>
+    <rect x="82" y="206" width="216" height="62" rx="12"/>
+    <rect x="424" y="111" width="252" height="48" rx="12"/>
+    <rect x="424" y="270" width="252" height="48" rx="12"/>
+    <rect x="96" y="322" width="188" height="46" rx="12"/>
+    <path d="M190 410L294 454L190 498L86 454Z"/>
+    <rect x="440" y="431" width="220" height="46" rx="12"/>
+    <rect x="463" y="518" width="174" height="46" rx="12"/>
+    <rect x="44" y="530" width="142" height="62" rx="12"/>
+    <rect x="86" y="622" width="208" height="62" rx="12"/>
+    <path d="M190 710L282 746L190 782L98 746Z"/>
+    <rect x="447" y="723" width="206" height="46" rx="12"/>
+    <rect x="447" y="795" width="206" height="46" rx="12"/>
+    <circle cx="190" cy="875" r="13"/>
+    <circle cx="190" cy="875" r="8" fill="#23384b" stroke="none"/>
+    <g marker-end="url(#arrow)">
+      <path d="M190 81V99"/>
+      <path d="M190 171V206"/>
+      <path d="M282 135H424"/>
+      <path d="M98 135H36V345H96"/>
+      <path d="M190 268V294H424"/>
+      <path d="M550 159V270"/>
+      <path d="M550 318V345H330V383H190V410"/>
+      <path d="M190 368V383"/>
+      <path d="M294 454H440"/>
+      <path d="M550 431V399H242V432"/>
+      <path d="M242 476V541H463"/>
+      <path d="M138 476V530"/>
+      <path d="M190 498V622"/>
+      <path d="M86 454H25V875H177"/>
+      <path d="M115 592V611H61V851H190V862"/>
+      <path d="M637 541H706V875H203"/>
+      <path d="M190 684V710"/>
+      <path d="M282 746H447"/>
+      <path d="M190 782V818H447"/>
+      <path d="M653 746H680V875"/>
+      <path d="M550 841V875"/>
+    </g>
+  </g>
+  <g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#23384b" text-anchor="middle">
+    <text x="189" y="35">检测员</text>
+    <text x="551" y="35">检定系统</text>
+    <text x="190" y="141">数据来源</text>
+    <text x="190" y="232">填写设备信息、</text>
+    <text x="190" y="255">实验条件与结果</text>
+    <text x="550" y="141">读取 CSV 或 Excel 文件</text>
+    <text x="550" y="300">校验并保存检定数据</text>
+    <text x="190" y="351">查询检定记录</text>
+    <text x="190" y="460">选择操作</text>
+    <text x="550" y="460">修改并保存记录</text>
+    <text x="550" y="547">删除记录</text>
+    <text x="115" y="556">按条件查询并</text>
+    <text x="115" y="579">查看统计图表</text>
+    <text x="190" y="648">选取记录并预览</text>
+    <text x="190" y="671">检测报告</text>
+    <text x="190" y="752">输出方式</text>
+    <text x="550" y="752">打印检测报告</text>
+    <text x="550" y="824">导出 PDF</text>
+    <g font-size="17" fill="#395671">
+      <text x="234" y="195">手动录入</text>
+      <text x="323" y="126">批量导入</text>
+      <text x="81" y="184">已有记录</text>
+      <text x="330" y="445">修改</text>
+      <text x="285" y="532">删除</text>
+      <text x="111" y="513">统计</text>
+      <text x="216" y="591">报告</text>
+      <text x="55" y="445">完成</text>
+      <text x="326" y="737">打印</text>
+      <text x="240" y="809">导出</text>
+    </g>
+  </g>
+</svg>
