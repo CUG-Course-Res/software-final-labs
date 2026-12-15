@@ -4,6 +4,7 @@
 - [./submission-requirements.md](./submission-requirements.md) 提交要求
 - [./understanding/](./understanding/) 入门笔记
 - [./domain/](./domain/) 领域设计
+- [./development/](./development/) 开发指南
 - [./report/](./report/) 报告模板
 
 ## 用例图

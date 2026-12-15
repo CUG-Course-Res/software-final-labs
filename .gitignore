@@ -3,3 +3,16 @@
 
 # slop 
 docs/design/
+
+# Node.js
+node_modules/
+dist/
+coverage/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Yarn
+.yarn/install-state.gz
