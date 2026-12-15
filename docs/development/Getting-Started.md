@@ -31,7 +31,7 @@ The initialization stage reads these values :
 - `PORT` : API port , default `3000` .
 - `HOST` : API bind address , default `127.0.0.1` .
 - `VITE_API_URL` : API URL used by the web development build.
-- `DATABASE_URL` : reserved for the PostgreSQL integration stage.
+- `DATABASE_URL` : PostgreSQL connection string used by the API and Drizzle commands.
 
 ## Start
 
@@ -51,6 +51,14 @@ yarn dev:web
 
 The Vite development server prints its local URL when it starts.
 
+Initialize the local database :
+
+```bash
+DATABASE_URL='postgresql://zelong@127.0.0.1:5432/software_final_dev' \
+  yarn workspace @software-final/api db:migrate
+yarn workspace @software-final/api db:seed
+```
+
 ## Verify
 
 Run the current workspace checks :
@@ -61,4 +69,9 @@ yarn test
 yarn build
 ```
 
-The API test checks `/health` . The web and domain test commands currently allow an empty test set because business behavior has not been implemented yet.
+The API test checks `/health` . The domain package tests the current device rules . The persistence verification can be run against the local database :
+
+```bash
+DATABASE_URL='postgresql://zelong@127.0.0.1:5432/software_final_dev' \
+  yarn workspace @software-final/api db:verify
+```
