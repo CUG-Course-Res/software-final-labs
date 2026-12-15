@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js
+- Node.js 20.6 or newer
 - Corepack
 - PostgreSQL 15 or a compatible local PostgreSQL installation
 - Yarn 4.19.0 , activated through Corepack
@@ -26,7 +26,8 @@ Copy `.env.example` to `.env` and adjust the values for the local machine :
 cp .env.example .env
 ```
 
-The initialization stage reads these values :
+The API , Drizzle CLI , seed script , and persistence verification load the
+project-root `.env` automatically through Node.js `process.loadEnvFile` :
 
 - `PORT` : API port , default `3000` .
 - `HOST` : API bind address , default `127.0.0.1` .
@@ -54,8 +55,7 @@ The Vite development server prints its local URL when it starts.
 Initialize the local database :
 
 ```bash
-DATABASE_URL='postgresql://zelong@127.0.0.1:5432/software_final_dev' \
-  yarn workspace @software-final/api db:migrate
+yarn workspace @software-final/api db:migrate
 yarn workspace @software-final/api db:seed
 ```
 
@@ -98,6 +98,5 @@ yarn build
 The API test checks `/health` . The domain package tests the current device rules . The persistence verification can be run against the local database :
 
 ```bash
-DATABASE_URL='postgresql://zelong@127.0.0.1:5432/software_final_dev' \
-  yarn workspace @software-final/api db:verify
+yarn workspace @software-final/api db:verify
 ```

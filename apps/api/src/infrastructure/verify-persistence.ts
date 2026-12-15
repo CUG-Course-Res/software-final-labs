@@ -1,6 +1,14 @@
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import { Device } from "@software-final/domain";
 import { createDb } from "./db/client.js";
 import { DrizzleDeviceRepository } from "./device-repository.js";
+
+const envFile = new URL("../../../../.env", import.meta.url);
+
+if (existsSync(envFile)) {
+  loadEnvFile(envFile);
+}
 
 const database = createDb();
 const repository = new DrizzleDeviceRepository(database.db);
