@@ -307,7 +307,7 @@ describe("device HTTP API", () => {
     });
   });
 
-  it("returns row and field details for malformed multipart rows", async () => {
+  it("saves valid multipart rows while returning malformed row details", async () => {
     const app = createTestApp();
     const response = await app.inject({
       method: "POST",
@@ -320,22 +320,38 @@ describe("device HTTP API", () => {
         csvText([
           importHeaders(),
           importFileRow("PT-006", "PT1", "not-a-number", "19.6", "20.4", "20"),
+          importFileRow("PT-007", "PT1", "20", "19.6", "20.4", "20"),
         ]),
       ),
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(response.json()).toEqual({
-      error: {
-        code: "INVALID_IMPORT_FILE",
+    expect(response.statusCode).toBe(200);
+    expect(response.json().successes).toHaveLength(1);
+    expect(response.json().successes[0]).toMatchObject({
+      productNo: "PT-007",
+      action: "created",
+    });
+    expect(response.json().errors).toEqual([
+      {
+        productNo: "PT-006",
+        rowNumber: 2,
+        field: "targetPoint",
         message:
           'Row 2, field "targetPoint" must be a finite decimal number.',
-        details: {
-          rowNumber: 2,
-          field: "targetPoint",
-        },
       },
+    ]);
+
+    const validDevice = await app.inject({
+      method: "GET",
+      url: "/api/devices/PT-007",
     });
+    expect(validDevice.statusCode).toBe(200);
+
+    const invalidDevice = await app.inject({
+      method: "GET",
+      url: "/api/devices/PT-006",
+    });
+    expect(invalidDevice.statusCode).toBe(404);
   });
 
   it("rejects missing files and unsupported extensions", async () => {

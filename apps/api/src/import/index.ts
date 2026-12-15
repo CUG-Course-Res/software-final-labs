@@ -1,3 +1,7 @@
 export { ImportFileError } from "./errors.js";
-export type { ImportFileIssue } from "./errors.js";
-export { IMPORT_FIELDS, parseImportFile } from "./parser.js";
+export type { ImportFileIssue, ImportRowError } from "./errors.js";
+export {
+  IMPORT_FIELDS,
+  parseImportFile,
+  type ParseImportFileResult,
+} from "./parser.js";

@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx";
 import type { ImportDeviceRow } from "../application/index.js";
-import { ImportFileError } from "./errors.js";
+import { ImportFileError, type ImportRowError } from "./errors.js";
 
 export const IMPORT_FIELDS = [
   "productNo",
@@ -21,10 +21,15 @@ export const IMPORT_FIELDS = [
 type ImportField = (typeof IMPORT_FIELDS)[number];
 type SheetRow = readonly unknown[];
 
+export interface ParseImportFileResult {
+  readonly rows: readonly ImportDeviceRow[];
+  readonly errors: readonly ImportRowError[];
+}
+
 export function parseImportFile(
   buffer: Buffer,
   filename: string,
-): ImportDeviceRow[] {
+): ParseImportFileResult {
   assertSupportedFilename(filename);
 
   if (buffer.length === 0) {
@@ -71,6 +76,8 @@ export function parseImportFile(
   const columns = readColumns(headerRow);
   const columnIndexes = createColumnIndexes(columns);
   const parsedRows: ImportDeviceRow[] = [];
+  const rowErrors: ImportRowError[] = [];
+  let hasDataRow = false;
 
   dataRows.forEach((row, index) => {
     const rowNumber = index + 2;
@@ -78,14 +85,22 @@ export function parseImportFile(
       return;
     }
 
-    parsedRows.push(parseRow(row, rowNumber, columnIndexes));
+    hasDataRow = true;
+    const parsed = parseRow(row, rowNumber, columnIndexes);
+    if (parsed.row) {
+      parsedRows.push(parsed.row);
+    }
+    rowErrors.push(...parsed.errors);
   });
 
-  if (parsedRows.length === 0) {
+  if (!hasDataRow) {
     throw new ImportFileError("The import file must contain at least one data row.");
   }
 
-  return parsedRows;
+  return {
+    rows: parsedRows,
+    errors: rowErrors,
+  };
 }
 
 function assertSupportedFilename(filename: string): void {
@@ -106,7 +121,8 @@ function readColumns(headerRow: SheetRow): readonly string[] {
       );
     }
 
-    return value.trim();
+    const column = value.trim();
+    return index === 0 ? column.replace(/^\uFEFF/, "") : column;
   });
 }
 
@@ -134,59 +150,198 @@ function parseRow(
   row: SheetRow,
   rowNumber: number,
   columns: Readonly<Record<ImportField, number>>,
-): ImportDeviceRow {
-  return {
+): {
+  readonly row?: ImportDeviceRow;
+  readonly errors: readonly ImportRowError[];
+} {
+  const errors: ImportRowError[] = [];
+  let productNo: string | undefined;
+
+  productNo = collectField(
+    errors,
     rowNumber,
-    productNo: requiredText(row, columns.productNo, rowNumber, "productNo"),
-    productName: optionalText(row, columns.productName, rowNumber, "productName"),
-    manufacturer: optionalText(
-      row,
-      columns.manufacturer,
-      rowNumber,
-      "manufacturer",
-    ),
-    model: optionalText(row, columns.model, rowNumber, "model"),
-    origin: optionalText(row, columns.origin, rowNumber, "origin"),
-    productionDate: optionalDate(
-      row,
-      columns.productionDate,
-      rowNumber,
-      "productionDate",
-    ),
-    inspectionAt: requiredDate(
-      row,
-      columns.inspectionAt,
-      rowNumber,
-      "inspectionAt",
-    ),
-    detail: {
-      itemCode: requiredText(row, columns.itemCode, rowNumber, "itemCode"),
-      grade: requiredText(row, columns.grade, rowNumber, "grade"),
-      targetPoint: requiredNumber(
+    "productNo",
+    () => productNo,
+    () => requiredText(row, columns.productNo, rowNumber, "productNo"),
+  );
+  const productName = collectField(
+    errors,
+    rowNumber,
+    "productName",
+    () => productNo,
+    () => optionalText(row, columns.productName, rowNumber, "productName"),
+  );
+  const manufacturer = collectField(
+    errors,
+    rowNumber,
+    "manufacturer",
+    () => productNo,
+    () => optionalText(row, columns.manufacturer, rowNumber, "manufacturer"),
+  );
+  const model = collectField(
+    errors,
+    rowNumber,
+    "model",
+    () => productNo,
+    () => optionalText(row, columns.model, rowNumber, "model"),
+  );
+  const origin = collectField(
+    errors,
+    rowNumber,
+    "origin",
+    () => productNo,
+    () => optionalText(row, columns.origin, rowNumber, "origin"),
+  );
+  const productionDate = collectField(
+    errors,
+    rowNumber,
+    "productionDate",
+    () => productNo,
+    () =>
+      optionalDate(
+        row,
+        columns.productionDate,
+        rowNumber,
+        "productionDate",
+      ),
+  );
+  const inspectionAt = collectField(
+    errors,
+    rowNumber,
+    "inspectionAt",
+    () => productNo,
+    () => requiredDate(row, columns.inspectionAt, rowNumber, "inspectionAt"),
+  );
+  const itemCode = collectField(
+    errors,
+    rowNumber,
+    "itemCode",
+    () => productNo,
+    () => requiredText(row, columns.itemCode, rowNumber, "itemCode"),
+  );
+  const grade = collectField(
+    errors,
+    rowNumber,
+    "grade",
+    () => productNo,
+    () => requiredText(row, columns.grade, rowNumber, "grade"),
+  );
+  const targetPoint = collectField(
+    errors,
+    rowNumber,
+    "targetPoint",
+    () => productNo,
+    () =>
+      requiredNumber(
         row,
         columns.targetPoint,
         rowNumber,
         "targetPoint",
       ),
-      lowerBound: requiredNumber(
+  );
+  const lowerBound = collectField(
+    errors,
+    rowNumber,
+    "lowerBound",
+    () => productNo,
+    () =>
+      requiredNumber(
         row,
         columns.lowerBound,
         rowNumber,
         "lowerBound",
       ),
-      upperBound: requiredNumber(
+  );
+  const upperBound = collectField(
+    errors,
+    rowNumber,
+    "upperBound",
+    () => productNo,
+    () =>
+      requiredNumber(
         row,
         columns.upperBound,
         rowNumber,
         "upperBound",
       ),
-      measuredValue: requiredNumber(
+  );
+  const measuredValue = collectField(
+    errors,
+    rowNumber,
+    "measuredValue",
+    () => productNo,
+    () =>
+      requiredNumber(
         row,
         columns.measuredValue,
         rowNumber,
         "measuredValue",
       ),
+  );
+
+  if (errors.length > 0) {
+    return { errors };
+  }
+
+  return {
+    row: {
+      rowNumber,
+      productNo: productNo!,
+      productName,
+      manufacturer,
+      model,
+      origin,
+      productionDate,
+      inspectionAt: inspectionAt!,
+      detail: {
+        itemCode: itemCode!,
+        grade: grade!,
+        targetPoint: targetPoint!,
+        lowerBound: lowerBound!,
+        upperBound: upperBound!,
+        measuredValue: measuredValue!,
+      },
     },
+    errors,
+  };
+}
+
+function collectField<T>(
+  errors: ImportRowError[],
+  rowNumber: number,
+  field: string,
+  productNo: () => string | undefined,
+  read: () => T,
+): T | undefined {
+  try {
+    return read();
+  } catch (error) {
+    const issue = toRowError(error, rowNumber, field);
+    const currentProductNo = productNo();
+    errors.push(
+      currentProductNo ? { ...issue, productNo: currentProductNo } : issue,
+    );
+    return undefined;
+  }
+}
+
+function toRowError(
+  error: unknown,
+  rowNumber: number,
+  field: string,
+): ImportRowError {
+  if (error instanceof ImportFileError) {
+    return {
+      rowNumber: error.rowNumber ?? rowNumber,
+      field: error.field ?? field,
+      message: error.message,
+    };
+  }
+
+  return {
+    rowNumber,
+    field,
+    message: "The field could not be parsed.",
   };
 }
 

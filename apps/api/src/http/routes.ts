@@ -113,8 +113,13 @@ export function registerRoutes(
     }
 
     const services = dependencies.getServices();
-    const rows = parseImportFile(await upload.toBuffer(), upload.filename);
-    return services.importDevices(rows);
+    const parsed = parseImportFile(await upload.toBuffer(), upload.filename);
+    const imported = await services.importDevices(parsed.rows);
+
+    return {
+      successes: imported.successes,
+      errors: [...parsed.errors, ...imported.errors],
+    };
   });
 
   app.get("/api/statistics", async (request) => {
