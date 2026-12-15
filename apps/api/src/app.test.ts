@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
 import {
   Device,
   type DeviceRepository,
@@ -245,6 +246,121 @@ describe("device HTTP API", () => {
       },
     });
   });
+
+  it("imports a multipart CSV file and groups PT1 and CT1 rows", async () => {
+    const app = createTestApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: {
+        "content-type": "multipart/form-data; boundary=import-test",
+      },
+      payload: multipartFile(
+        "inspection.csv",
+        csvText([
+          importHeaders(),
+          importFileRow("PT-004", "PT1", "20", "19.6", "20.4", "20"),
+          importFileRow("PT-004", "CT1", "5", "4.9", "5.1", "5"),
+        ]),
+      ),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().successes[0]).toMatchObject({
+      productNo: "PT-004",
+      action: "created",
+    });
+
+    const device = await app.inject({
+      method: "GET",
+      url: "/api/devices/PT-004",
+    });
+    expect(device.statusCode).toBe(200);
+    expect(device.json().details).toHaveLength(2);
+  });
+
+  it("imports a multipart XLSX file", async () => {
+    const app = createTestApp();
+    const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      importHeaders(),
+      importFileRow("PT-005", "PT1", 20, 19.6, 20.4, 20),
+    ]);
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Inspection");
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: {
+        "content-type": "multipart/form-data; boundary=import-test",
+      },
+      payload: multipartFile(
+        "inspection.xlsx",
+        XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }),
+      ),
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().successes[0]).toMatchObject({
+      productNo: "PT-005",
+      action: "created",
+    });
+  });
+
+  it("returns row and field details for malformed multipart rows", async () => {
+    const app = createTestApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: {
+        "content-type": "multipart/form-data; boundary=import-test",
+      },
+      payload: multipartFile(
+        "inspection.csv",
+        csvText([
+          importHeaders(),
+          importFileRow("PT-006", "PT1", "not-a-number", "19.6", "20.4", "20"),
+        ]),
+      ),
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({
+      error: {
+        code: "INVALID_IMPORT_FILE",
+        message:
+          'Row 2, field "targetPoint" must be a finite decimal number.',
+        details: {
+          rowNumber: 2,
+          field: "targetPoint",
+        },
+      },
+    });
+  });
+
+  it("rejects missing files and unsupported extensions", async () => {
+    const app = createTestApp();
+    const missingFile = await app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: {
+        "content-type": "multipart/form-data; boundary=import-test",
+      },
+      payload: Buffer.from("--import-test--\r\n"),
+    });
+    expect(missingFile.statusCode).toBe(400);
+
+    const unsupported = await app.inject({
+      method: "POST",
+      url: "/api/import",
+      headers: {
+        "content-type": "multipart/form-data; boundary=import-test",
+      },
+      payload: multipartFile("inspection.txt", "content"),
+    });
+    expect(unsupported.statusCode).toBe(400);
+    expect(unsupported.json().error.code).toBe("INVALID_IMPORT_FILE");
+  });
 });
 
 function createTestApp() {
@@ -345,4 +461,78 @@ function importRow(
       measuredValue,
     },
   };
+}
+
+function importHeaders(): string[] {
+  return [
+    "productNo",
+    "productName",
+    "manufacturer",
+    "model",
+    "origin",
+    "productionDate",
+    "inspectionAt",
+    "itemCode",
+    "grade",
+    "targetPoint",
+    "lowerBound",
+    "upperBound",
+    "measuredValue",
+  ];
+}
+
+function importFileRow(
+  productNo: string,
+  itemCode: string,
+  targetPoint: string | number,
+  lowerBound: string | number,
+  upperBound: string | number,
+  measuredValue: string | number,
+): (string | number)[] {
+  return [
+    productNo,
+    "二次压降检测仪",
+    "Acme",
+    "Model-1",
+    "中国",
+    "2026-01-01",
+    "2026-12-16T08:00:00.000Z",
+    itemCode,
+    itemCode === "PT1" ? "100 V" : "5 A",
+    targetPoint,
+    lowerBound,
+    upperBound,
+    measuredValue,
+  ];
+}
+
+function csvText(rows: readonly (readonly unknown[])[]): string {
+  return rows
+    .map((row) =>
+      row
+        .map((value) => {
+          const text = String(value ?? "");
+          return /[",\n]/.test(text)
+            ? `"${text.replaceAll('"', '""')}"`
+            : text;
+        })
+        .join(","),
+    )
+    .join("\n");
+}
+
+function multipartFile(
+  filename: string,
+  content: string | Buffer,
+): Buffer {
+  const body = Buffer.isBuffer(content) ? content : Buffer.from(content);
+  return Buffer.concat([
+    Buffer.from(
+      `--import-test\r\n` +
+        `Content-Disposition: form-data; name="file"; filename="${filename}"\r\n` +
+        `Content-Type: application/octet-stream\r\n\r\n`,
+    ),
+    body,
+    Buffer.from("\r\n--import-test--\r\n"),
+  ]);
 }

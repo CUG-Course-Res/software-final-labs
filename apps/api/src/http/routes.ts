@@ -14,6 +14,7 @@ import {
   ApiInputError,
   DatabaseNotConfiguredError,
 } from "./errors.js";
+import { parseImportFile } from "../import/index.js";
 
 export interface RouteDependencies {
   readonly getServices: () => ApplicationServices;
@@ -100,6 +101,20 @@ export function registerRoutes(
   app.post("/api/import/rows", async (request) => {
     const services = dependencies.getServices();
     return services.importDevices(parseImportRows(request.body));
+  });
+
+  app.post("/api/import", async (request) => {
+    const upload = await request.file();
+    if (!upload) {
+      throw new ApiInputError('multipart field "file" is required.');
+    }
+    if (upload.fieldname !== "file") {
+      throw new ApiInputError('multipart file field must be named "file".');
+    }
+
+    const services = dependencies.getServices();
+    const rows = parseImportFile(await upload.toBuffer(), upload.filename);
+    return services.importDevices(rows);
   });
 
   app.get("/api/statistics", async (request) => {

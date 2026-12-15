@@ -1,4 +1,5 @@
 import cors from "@fastify/cors";
+import multipart from "@fastify/multipart";
 import Fastify, { type FastifyError } from "fastify";
 import { DomainError } from "@software-final/domain";
 import {
@@ -20,6 +21,7 @@ import {
   createServiceResolver,
   registerRoutes,
 } from "./http/routes.js";
+import { ImportFileError } from "./import/index.js";
 
 export interface BuildAppOptions {
   readonly services?: ApplicationServices;
@@ -34,6 +36,11 @@ export function buildApp(options: BuildAppOptions = {}) {
 
   app.register(cors, {
     origin: true,
+  });
+  app.register(multipart, {
+    limits: {
+      files: 1,
+    },
   });
 
   let database: DatabaseClient | undefined;
@@ -62,6 +69,7 @@ export function buildApp(options: BuildAppOptions = {}) {
       error: {
         code: mapped.code,
         message: mapped.message,
+        ...(mapped.details ? { details: mapped.details } : {}),
       },
     });
   });
@@ -79,6 +87,10 @@ interface MappedError {
   readonly statusCode: number;
   readonly code: string;
   readonly message: string;
+  readonly details?: {
+    readonly rowNumber?: number;
+    readonly field?: string;
+  };
 }
 
 function mapError(error: unknown): MappedError {
@@ -87,6 +99,23 @@ function mapError(error: unknown): MappedError {
       statusCode: 400,
       code: error.code,
       message: error.message,
+    };
+  }
+
+  if (error instanceof ImportFileError) {
+    const details =
+      error.rowNumber === undefined && error.field === undefined
+        ? undefined
+        : {
+            rowNumber: error.rowNumber,
+            field: error.field,
+          };
+
+    return {
+      statusCode: 400,
+      code: error.code,
+      message: error.message,
+      details,
     };
   }
 
