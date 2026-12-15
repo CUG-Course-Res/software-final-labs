@@ -54,6 +54,25 @@ describe("health endpoint", () => {
 });
 
 describe("device HTTP API", () => {
+  it("allows browser CRUD methods in CORS preflight", async () => {
+    const app = createTestApp();
+    const response = await app.inject({
+      method: "OPTIONS",
+      url: "/api/devices/PT-001",
+      headers: {
+        origin: "http://127.0.0.1:4500",
+        "access-control-request-method": "PUT",
+        "access-control-request-headers": "content-type",
+      },
+    });
+
+    expect(response.statusCode).toBe(204);
+    expect(response.headers["access-control-allow-methods"]).toContain("PUT");
+    expect(response.headers["access-control-allow-methods"]).toContain(
+      "DELETE",
+    );
+  });
+
   it("creates, updates, queries, reports, and deletes a device", async () => {
     const app = createTestApp();
 
