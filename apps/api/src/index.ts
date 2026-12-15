@@ -1,4 +1,12 @@
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import { buildApp } from "./app.js";
+
+const envFile = new URL("../../../.env", import.meta.url);
+
+if (existsSync(envFile)) {
+  loadEnvFile(envFile);
+}
 
 const app = buildApp();
 const port = Number(process.env.PORT ?? 3000);
