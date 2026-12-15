@@ -59,6 +59,25 @@ DATABASE_URL='postgresql://zelong@127.0.0.1:5432/software_final_dev' \
 yarn workspace @software-final/api db:seed
 ```
 
+## Import files
+
+The API accepts `.csv` , `.xlsx` , and `.xls` files at `POST /api/import` using
+the multipart field name `file` .
+
+The first row must contain these columns :
+
+```text
+productNo, productName, manufacturer, model, origin, productionDate,
+inspectionAt, itemCode, grade, targetPoint, lowerBound, upperBound,
+measuredValue
+```
+
+Each following row represents one experiment project. Multiple rows with the
+same `productNo` are grouped into the same device by the application layer.
+Dates must be ISO date strings , and measurement fields must be decimal
+numbers. The parser keeps the source spreadsheet row number so malformed
+values can be reported with their field.
+
 ## Verify
 
 Run the current workspace checks :
