@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 20.6 or newer
+- Node.js 22.12 or newer recommended
 - Corepack
 - PostgreSQL 15 or a compatible local PostgreSQL installation
 - Yarn 4.19.0 , activated through Corepack
@@ -15,7 +15,7 @@ From the project root :
 
 ```bash
 corepack enable
-yarn install
+yarn install --immutable
 ```
 
 ## Environment
@@ -23,16 +23,39 @@ yarn install
 Copy `.env.example` to `.env` and adjust the values for the local machine :
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 ```
 
-The API , Drizzle CLI , seed script , and persistence verification load the
-project-root `.env` automatically through Node.js `process.loadEnvFile` :
+Replace `zelong` with your local PostgreSQL user in `DATABASE_URL` and
+in the command below . Run it only if the database does not exist :
+
+```bash
+createdb -h 127.0.0.1 -U zelong software_final_dev
+```
+
+The API , Drizzle CLI , seed script , persistence verification , and Vite
+development server load the project-root `.env` :
 
 - `PORT` : API port , default `3000` .
 - `HOST` : API bind address , default `127.0.0.1` .
 - `VITE_API_URL` : API URL used by the web development build.
 - `DATABASE_URL` : PostgreSQL connection string used by the API and Drizzle commands.
+
+## Initialize Database
+
+Run the migration on the first setup :
+
+```bash
+yarn workspace @software-final/api db:migrate
+```
+
+Seed one example device for manual acceptance if needed :
+
+```bash
+yarn workspace @software-final/api db:seed
+```
+
+Running the seed command again overwrites the current data for `SEED-PT-CT-001` .
 
 ## Start
 
@@ -50,14 +73,8 @@ Start the web app in a second terminal :
 yarn dev:web
 ```
 
-The Vite development server prints its local URL when it starts.
-
-Initialize the local database :
-
-```bash
-yarn workspace @software-final/api db:migrate
-yarn workspace @software-final/api db:seed
-```
+The Vite development server prints its local URL when it starts. If `PORT` is
+changed in `.env` , keep `VITE_API_URL` pointed at the same API address .
 
 ## Import files
 
