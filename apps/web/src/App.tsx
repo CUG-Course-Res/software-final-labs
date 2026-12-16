@@ -247,6 +247,12 @@ function resultClass(result?: DeviceResult): string {
   return result === "qualified" ? "result-qualified" : "result-unqualified";
 }
 
+function formatQualificationRate(statistics: Statistics | null): string {
+  if (!statistics) return "—";
+  if (statistics.totalDevices === 0) return "无数据";
+  return `${(statistics.qualificationRate * 100).toFixed(1)}%`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiUrl}${path}`, init);
   const body = (await response.json().catch(() => undefined)) as
@@ -528,7 +534,7 @@ function App() {
       });
       setImportResult(result);
       await Promise.all([loadDevices(), loadStatistics()]);
-      setNotice(`导入完成：${result.successes.length} 台成功，${result.errors.length} 台失败。`);
+      setNotice(`导入完成：${result.successes.length} 台成功，${result.errors.length} 条错误。`);
     } catch (importError) {
       setError(getErrorMessage(importError));
     } finally {
@@ -590,9 +596,7 @@ function App() {
           />
           <SummaryCard
             label="合格率"
-            value={
-              statistics ? `${(statistics.qualificationRate * 100).toFixed(1)}%` : "—"
-            }
+            value={formatQualificationRate(statistics)}
             tone="teal"
           />
           <SummaryCard
@@ -804,7 +808,7 @@ function App() {
                 <div className="import-result">
                   <span className="success-text">成功 {importResult.successes.length} 台</span>
                   <span className={importResult.errors.length > 0 ? "error-text" : "muted-text"}>
-                    失败 {importResult.errors.length} 台
+                    错误 {importResult.errors.length} 条
                   </span>
                   {importResult.errors.map((importError, index) => (
                     <p key={`${importError.productNo ?? "row"}-${index}`}>
