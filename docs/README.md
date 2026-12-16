@@ -62,7 +62,7 @@ flowchart TB
     subgraph UI[界面交互层]
         direction LR
         A1[检定数据录入]
-        A2[检定记录管理]
+        A2[设备当前数据管理]
         A3[查询与统计]
         A4[报告预览与输出]
         A1 ~~~ A2 ~~~ A3 ~~~ A4
@@ -97,51 +97,47 @@ flowchart TB
 
 ```mermaid
 classDiagram
-    direction TB
-    class 被检测设备 {
-        -产品编号
-        -产品名称
-        -制造商
-        -产品型号
-        -生产日期
-        -产地
-        +提供设备信息()
-    }
-    class 检定记录 {
-        -记录标识
-        -送检日期
-        +汇集实验明细()
+    direction LR
+    class Device {
+        -productNo
+        -productName
+        -manufacturer
+        -model
+        -origin
+        -inspectionAt
+        -updatedAt
+        -result
+        +updateCurrentData()
+        +toSnapshot()
     }
     class 实验明细 {
-        -项目
-        -档位
-        -目标点
-        -数据下限
-        -数据上限
-        -实测数据
-        +提供实验结果()
+        -itemCode
+        -grade
+        -targetPoint
+        -lowerBound
+        -upperBound
+        -measuredValue
+        -result
     }
-    class 检定数据仓储 {
-        +保存()
-        +查询()
-        +修改()
-        +删除()
-        +联表查询()
-        +读取报告数据()
+    class DeviceRepository {
+        +findByProductNo()
+        +save()
+        +deleteByProductNo()
     }
-    class 报告服务 {
-        +生成报告()
-        +输出报告()
+    class ApplicationServices {
+        +createOrUpdateDevice()
+        +importDevices()
+        +calculateStatistics()
+        +generateReport()
     }
-    class 报告输出器 {
-        +提交打印()
-        +导出PDF()
+    class ReportView {
+        +preview()
+        +printOrSavePdf()
     }
-    被检测设备 "1" -- "0..*" 检定记录 : 对应
-    检定记录 "1" -- "1..*" 实验明细 : 包含
-    检定数据仓储 ..> 检定记录
-    报告服务 ..> 检定数据仓储 : 读取报告数据
-    报告服务 ..> 报告输出器 : 委托输出
+    Device "1" *-- "1..*" 实验明细 : 当前数据
+    ApplicationServices ..> Device : 创建或更新
+    ApplicationServices ..> DeviceRepository : 读取和保存
+    ApplicationServices ..> ReportView : 提供报告数据
 ```
 
 ## 打印检测报告时序图
@@ -153,80 +149,76 @@ sequenceDiagram
     participant U as 检测员
     participant S as 检定系统
     participant D as 数据库
-    participant P as 打印机
+    participant B as 浏览器打印入口
 
     activate U
     U->>S: 批量导入 XLSX
     activate S
     S->>S: 校验导入数据
-    S->>D: 批量保存检定记录
+    S->>D: 按产品编号保存当前设备数据
     activate D
-    D-->>S: 入库成功，返回记录标识
+    D-->>S: 入库成功
     deactivate D
-    S-->>U: 列出已保存记录
+    S-->>U: 列出已保存设备
     deactivate S
-    U->>S: 选取一条记录预览
+    U->>S: 选取一台设备预览
     activate S
-    S->>D: 按标识读取记录
+    S->>D: 按产品编号读取最新数据
     activate D
     D-->>S: 返回检定数据
     deactivate D
     S->>S: 生成检测报告
     S-->>U: 展示报告预览
     deactivate S
-    U->>S: 确认打印
+    U->>S: 选择打印或导出 PDF
     activate S
-    S->>P: 提交打印任务
-    activate P
+    S->>B: 调用浏览器打印入口
     deactivate S
-    P->>P: 打印报告
-    P-->>U: 输出纸质报告
-    deactivate P
+    B->>B: 选择打印机或 Save as PDF
+    B-->>U: 输出纸质报告或 PDF
     deactivate U
 ```
 
-### 修改检定记录后打印
+### 修改设备当前数据后打印
 
 ```mermaid
 sequenceDiagram
     participant U as 检测员
     participant S as 检定系统
     participant D as 数据库
-    participant P as 打印机
+    participant B as 浏览器打印入口
 
     activate U
-    U->>S: 打开已有记录
+    U->>S: 打开已有设备
     activate S
-    S->>D: 按标识读取记录
+    S->>D: 按产品编号读取当前数据
     activate D
     D-->>S: 返回检定数据
     deactivate D
-    S-->>U: 展示记录
+    S-->>U: 展示设备当前数据
     deactivate S
     U->>S: 修改并保存
     activate S
-    S->>D: 更新检定记录
+    S->>D: 更新设备当前数据
     activate D
     D-->>S: 保存成功
     deactivate D
     S-->>U: 修改已保存
     deactivate S
-    U->>S: 预览该记录的报告
+    U->>S: 预览该设备的报告
     activate S
-    S->>D: 按标识读取最新值
+    S->>D: 按产品编号读取最新值
     activate D
     D-->>S: 返回最新检定数据
     deactivate D
     S->>S: 生成检测报告
     S-->>U: 展示报告预览
     deactivate S
-    U->>S: 确认打印
+    U->>S: 选择打印或导出 PDF
     activate S
-    S->>P: 提交打印任务
-    activate P
+    S->>B: 调用浏览器打印入口
     deactivate S
-    P->>P: 打印报告
-    P-->>U: 输出纸质报告
-    deactivate P
+    B->>B: 选择打印机或 Save as PDF
+    B-->>U: 输出纸质报告或 PDF
     deactivate U
 ```
