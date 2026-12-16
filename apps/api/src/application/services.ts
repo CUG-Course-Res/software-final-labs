@@ -14,6 +14,7 @@ import type {
   ImportDeviceRow,
   ImportDevicesOutput,
   ImportDeviceSuccess,
+  ManufacturerRate,
   ReportOutput,
   SaveDeviceInput,
   StatisticsInput,
@@ -125,6 +126,7 @@ export function createApplicationServices(
         monthlyWorkload: input.workloadMonth
           ? countMonthlyWorkload(devices, input.workloadMonth)
           : 0,
+        manufacturerRates: groupManufacturerRates(scopedDevices),
       };
     },
 
@@ -148,6 +150,61 @@ export function createApplicationServices(
 const systemClock: ClockPort = {
   now: () => new Date(),
 };
+
+const EMPTY_MANUFACTURER_LABEL = "未填写厂商";
+
+function groupManufacturerRates(
+  devices: readonly DeviceSnapshot[],
+): readonly ManufacturerRate[] {
+  const groups = new Map<
+    string,
+    { readonly manufacturer: string; totalDevices: number; qualifiedDevices: number }
+  >();
+
+  for (const device of devices) {
+    const manufacturer = normalizeManufacturer(device.manufacturer);
+    const current = groups.get(manufacturer) ?? {
+      manufacturer,
+      totalDevices: 0,
+      qualifiedDevices: 0,
+    };
+
+    current.totalDevices += 1;
+    if (device.result === "qualified") {
+      current.qualifiedDevices += 1;
+    }
+    groups.set(manufacturer, current);
+  }
+
+  return Array.from(groups.values())
+    .sort((left, right) => compareStrings(left.manufacturer, right.manufacturer))
+    .map((group) => ({
+      manufacturer: group.manufacturer,
+      totalDevices: group.totalDevices,
+      qualifiedDevices: group.qualifiedDevices,
+      qualificationRate:
+        group.totalDevices === 0
+          ? 0
+          : group.qualifiedDevices / group.totalDevices,
+    }));
+}
+
+function normalizeManufacturer(manufacturer: string | undefined): string {
+  const normalized = manufacturer?.trim();
+  return normalized && normalized.length > 0
+    ? normalized
+    : EMPTY_MANUFACTURER_LABEL;
+}
+
+function compareStrings(left: string, right: string): number {
+  if (left < right) {
+    return -1;
+  }
+  if (left > right) {
+    return 1;
+  }
+  return 0;
+}
 
 async function importDevices(
   rows: readonly ImportDeviceRow[],

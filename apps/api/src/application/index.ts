@@ -17,6 +17,7 @@ export type {
   SaveDeviceInput,
   StatisticsInput,
   StatisticsOutput,
+  ManufacturerRate,
   TestDetailInputWithResult,
   YearMonth,
 } from "./types.js";
