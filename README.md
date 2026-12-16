@@ -1,75 +1,99 @@
 # Overview
 
-本仓库不区分 `软件工程与体系结构` 与 `软件工程` 两门课 .
+本仓库不区分 `软件工程与体系结构` 与 `软件工程` 两门课 . 项目名称是 **互感器二次压降检测仪检定信息管理系统** . 
 
 ## Project Structure
 
-- [./apps/](./apps/) 可运行应用
-- [./packages/](./packages/) 共享软件包
-- [./docs/](./docs/) 互感器二次压降检测仪检定信息管理系统
+- [./apps/](./apps/) : 可运行应用
+- [./packages/](./packages/) : 共享软件包
+- [./docs/](./docs/) : 项目理解、体系化设计图、领域设计、开发指南与提交要求
 
 ## Quick Start
 
-以下命令均在项目根目录执行 . 已完成配置可直接跳到 [日常启动](#日常启动) .
+1. 启动后端服务
 
-### 首次配置
+   ```bash
+   # 终端 1，在项目根目录执行
+   yarn dev:api
+   ```
 
-建议使用 Node.js 22.12 及以上版本 . 安装 Corepack 并启动本地 PostgreSQL 15 后 , 执行 :
+2. 启动前端
 
-```bash
-corepack enable
-yarn install --immutable
-cp -n .env.example .env
-```
+   ```bash
+   # 终端 2
+   yarn dev:web
+   ```
 
-检查根目录 `.env` 中的连接信息 . 以下是默认配置 , 请将 `zelong` 替换为本机 PostgreSQL 用户名 . 更改 API 端口时 , 同步修改 `VITE_API_URL` .
+Vite 默认地址为 <http://localhost:5173/> . API 健康检查地址为 <http://127.0.0.1:3000/health> .
 
-```dotenv
-DATABASE_URL=postgresql://zelong@127.0.0.1:5432/software_final_dev
-HOST=127.0.0.1
-PORT=3000
-VITE_API_URL=http://127.0.0.1:3000
-```
+### Verify
 
-仅在数据库不存在时执行建库命令 , 用户名与 `.env` 保持一致 :
+页面应显示 `API 已连接` . 如果已写入示例数据 , 选择设备 `SEED-PT-CT-001` , 点击 `预览检测报告` . PT1 的实测值应为 `20` , CT1 为 `4.99` , 两项及整机均合格 .
 
-```bash
-createdb -h 127.0.0.1 -U zelong software_final_dev
-```
-
-执行迁移以创建数据表 :
-
-```bash
-yarn workspace @software-final/api db:migrate
-```
-
-可选 : 写入示例设备 `SEED-PT-CT-001` . 重复执行会覆盖这台设备的当前数据 .
-
-```bash
-yarn workspace @software-final/api db:seed
-```
-
-### 日常启动
-
-保持 PostgreSQL 运行 , 在两个终端分别启动 API 和前端 .
-
-```bash
-# 终端 1
-yarn dev:api
-```
-
-```bash
-# 终端 2
-yarn dev:web
-```
-
-打开 Vite 输出的地址 , 通常是 <http://localhost:5173/> . API 健康检查 : <http://127.0.0.1:3000/health> .
-
-### 人工验收
-
-页面应显示 `API 已连接` . 若已写入示例数据 , 在设备记录中选择 `SEED-PT-CT-001` , 点击 `预览检测报告` . 报告应显示 PT1 实测值为 `20` , CT1 为 `4.99` , 两项及整机均合格 .
+点击 `打印 / 导出 PDF` , 在浏览器打印预览中核对产品编号和两条实验明细 .
 
 测试命令、导入格式和故障排查见 [./docs/development/Getting-Started.md](./docs/development/Getting-Started.md) .
+
+## Environment
+
+1. Node.js
+
+   ```bash
+   # 要求 Node.js >= 22.12
+   node --version
+   ```
+
+2. Corepack
+
+   ```bash
+   corepack --version
+   corepack enable
+   ```
+
+3. Yarn
+
+   ```bash
+   # 要求 Yarn 4.19.0
+   yarn --version
+   yarn install --immutable
+   ```
+
+4. PostgreSQL
+
+   ```bash
+   # 要求 PostgreSQL 15
+   psql --version
+   pg_isready -h 127.0.0.1
+   ```
+
+5. 创建 `.env`
+
+   ```bash
+   cp -n .env.example .env
+   ```
+
+   ```dotenv
+   # 将 zelong 换成本机 PostgreSQL 用户名
+   DATABASE_URL=postgresql://zelong@127.0.0.1:5432/software_final_dev
+   HOST=127.0.0.1
+   PORT=3000
+   VITE_API_URL=http://127.0.0.1:3000
+   ```
+
+6. 创建数据库
+
+   ```bash
+   # 数据库已存在时跳过
+   # 将 zelong 换成本机 PostgreSQL 用户名
+   createdb -h 127.0.0.1 -U zelong software_final_dev
+   ```
+
+7. 执行迁移和种子
+
+   ```bash
+   yarn workspace @software-final/api db:migrate
+   yarn workspace @software-final/api db:seed
+   ```
 
 ## Tech Stack
 
