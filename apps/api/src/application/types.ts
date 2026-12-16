@@ -51,6 +51,14 @@ export interface StatisticsOutput {
   readonly unqualifiedDevices: number;
   readonly qualificationRate: number;
   readonly monthlyWorkload: number;
+  readonly manufacturerRates: readonly ManufacturerRate[];
+}
+
+export interface ManufacturerRate {
+  readonly manufacturer: string;
+  readonly totalDevices: number;
+  readonly qualifiedDevices: number;
+  readonly qualificationRate: number;
 }
 
 export interface YearMonth {

@@ -208,6 +208,14 @@ describe("device HTTP API", () => {
       unqualifiedDevices: 1,
       qualificationRate: 0.5,
       monthlyWorkload: 2,
+      manufacturerRates: [
+        {
+          manufacturer: "Acme",
+          totalDevices: 2,
+          qualifiedDevices: 1,
+          qualificationRate: 0.5,
+        },
+      ],
     });
 
     const imported = await app.inject({

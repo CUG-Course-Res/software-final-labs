@@ -193,6 +193,89 @@ input:disabled {
   color: var(--orange);
 }
 
+.statistics-panel {
+  margin-top: 14px;
+  overflow: hidden;
+}
+
+.statistics-heading {
+  align-items: flex-end;
+}
+
+.statistics-status {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.statistics-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 15px;
+  align-items: end;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.statistics-controls .field {
+  min-width: 0;
+}
+
+.statistics-refresh {
+  min-width: 92px;
+}
+
+.statistics-error {
+  margin: 16px 22px 0;
+}
+
+.manufacturer-rates {
+  padding: 20px 22px 22px;
+}
+
+.manufacturer-rates-heading h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1rem;
+}
+
+.manufacturer-rates-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.manufacturer-rates-table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.manufacturer-rates-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+}
+
+.manufacturer-rates-table th,
+.manufacturer-rates-table td {
+  padding: 10px 11px;
+  border-top: 1px solid #edf1f3;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.manufacturer-rates-table th {
+  color: #647680;
+  background: #f5f8f9;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.statistics-empty {
+  padding: 18px 0 2px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 .feedback-stack {
   display: grid;
   gap: 8px;
@@ -524,6 +607,7 @@ input:disabled {
 }
 
 .field input,
+.field select,
 .details-table input {
   width: 100%;
   min-width: 0;
@@ -536,6 +620,7 @@ input:disabled {
 }
 
 .field input:focus,
+.field select:focus,
 .details-table input:focus,
 .search-field:focus-within {
   border-color: var(--teal);
@@ -748,6 +833,14 @@ input:disabled {
   .report-meta {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .statistics-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statistics-refresh {
+    justify-self: start;
+  }
 }
 
 @media (max-width: 760px) {
@@ -798,6 +891,10 @@ input:disabled {
     grid-template-columns: 1fr;
   }
 
+  .statistics-controls {
+    grid-template-columns: 1fr;
+  }
+
   .report-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -810,6 +907,7 @@ input:disabled {
 
   .topbar,
   .summary-row,
+  .statistics-panel,
   .feedback-stack,
   .content-grid,
   .report-heading,

@@ -58,6 +58,21 @@ interface Statistics {
   unqualifiedDevices: number;
   qualificationRate: number;
   monthlyWorkload: number;
+  manufacturerRates?: ManufacturerRate[];
+}
+
+interface ManufacturerRate {
+  manufacturer: string;
+  totalDevices: number;
+  qualifiedDevices: number;
+  qualificationRate: number;
+}
+
+interface StatisticsFilters {
+  manufacturer: string;
+  inspectionAtFrom: string;
+  inspectionAtTo: string;
+  workloadMonth: string;
 }
 
 interface ImportResult {
@@ -110,6 +125,12 @@ function toDateTimeInput(value: Date): string {
 
 function toDateInput(value?: string): string {
   return value ? value.slice(0, 10) : "";
+}
+
+function toMonthInput(value: Date): string {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
 }
 
 function fromDevice(device: DeviceSnapshot): DeviceForm {
@@ -201,6 +222,23 @@ function formatDateOnly(value?: string): string {
   );
 }
 
+function toStatisticsBoundary(value: string, endOfDay: boolean): string | undefined {
+  if (!value) return undefined;
+  const localValue = new Date(
+    `${value}T${endOfDay ? "23:59:59.999" : "00:00:00"}`,
+  );
+  return Number.isNaN(localValue.getTime()) ? undefined : localValue.toISOString();
+}
+
+function parseWorkloadMonth(value: string): { year: number; month: number } | undefined {
+  const match = /^(\d{4})-(\d{2})$/.exec(value);
+  if (!match) return undefined;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? { year, month } : undefined;
+}
+
 function resultLabel(result?: DeviceResult): string {
   return result === "qualified" ? "合格" : "不合格";
 }
@@ -234,16 +272,19 @@ function App() {
   const [form, setForm] = useState<DeviceForm>(emptyForm);
   const [report, setReport] = useState<Report | null>(null);
   const [statistics, setStatistics] = useState<Statistics | null>(null);
+  const [statisticsFilters, setStatisticsFilters] = useState<StatisticsFilters>(() => ({
+    manufacturer: "",
+    inspectionAtFrom: "",
+    inspectionAtTo: "",
+    workloadMonth: toMonthInput(new Date()),
+  }));
+  const [statisticsLoading, setStatisticsLoading] = useState(false);
+  const [statisticsError, setStatisticsError] = useState("");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
-
-  const currentMonth = useMemo(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() + 1 };
-  }, []);
 
   const loadDevices = useCallback(async () => {
     const result = await request<{ devices: DeviceSnapshot[] }>("/api/devices");
@@ -252,13 +293,62 @@ function App() {
   }, []);
 
   const loadStatistics = useCallback(async () => {
-    const query = new URLSearchParams({
-      workloadYear: String(currentMonth.year),
-      workloadMonth: String(currentMonth.month),
-    });
-    const result = await request<Statistics>(`/api/statistics?${query}`);
-    setStatistics(result);
-  }, [currentMonth]);
+    setStatisticsLoading(true);
+    setStatisticsError("");
+    try {
+      const query = new URLSearchParams();
+      const manufacturer = statisticsFilters.manufacturer.trim();
+      const inspectionAtFrom = toStatisticsBoundary(
+        statisticsFilters.inspectionAtFrom,
+        false,
+      );
+      const inspectionAtTo = toStatisticsBoundary(
+        statisticsFilters.inspectionAtTo,
+        true,
+      );
+      const workloadMonth = parseWorkloadMonth(statisticsFilters.workloadMonth);
+
+      if (
+        statisticsFilters.inspectionAtFrom &&
+        statisticsFilters.inspectionAtTo &&
+        statisticsFilters.inspectionAtFrom > statisticsFilters.inspectionAtTo
+      ) {
+        throw new Error("检测开始日期不能晚于结束日期。");
+      }
+      if (manufacturer) query.set("manufacturer", manufacturer);
+      if (inspectionAtFrom) query.set("inspectionAtFrom", inspectionAtFrom);
+      if (inspectionAtTo) query.set("inspectionAtTo", inspectionAtTo);
+      if (workloadMonth) {
+        query.set("workloadYear", String(workloadMonth.year));
+        query.set("workloadMonth", String(workloadMonth.month));
+      }
+
+      const queryString = query.toString();
+      const result = await request<Statistics>(
+        queryString ? `/api/statistics?${queryString}` : "/api/statistics",
+      );
+      setStatistics({
+        ...result,
+        manufacturerRates: result.manufacturerRates ?? [],
+      });
+    } catch (statisticsLoadError) {
+      setStatisticsError(getErrorMessage(statisticsLoadError));
+      throw statisticsLoadError;
+    } finally {
+      setStatisticsLoading(false);
+    }
+  }, [statisticsFilters]);
+
+  async function refreshStatistics() {
+    setNotice("");
+    setError("");
+    try {
+      await loadStatistics();
+      setNotice("统计数据已刷新。");
+    } catch {
+      // The statistics panel displays the actionable error message.
+    }
+  }
 
   const refresh = useCallback(async () => {
     setBusy("refresh");
@@ -281,7 +371,7 @@ function App() {
 
     void refresh();
     return () => controller.abort();
-  }, [refresh]);
+  }, []);
 
   const visibleDevices = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -447,6 +537,21 @@ function App() {
   }
 
   const selectedDevice = devices.find((device) => device.productNo === selectedProductNo);
+  const manufacturerOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          devices
+            .map((device) => device.manufacturer?.trim())
+            .filter((manufacturer): manufacturer is string => Boolean(manufacturer)),
+        ),
+      ).sort((left, right) => left.localeCompare(right)),
+    [devices],
+  );
+  const workloadLabel = statisticsFilters.workloadMonth
+    ? `${statisticsFilters.workloadMonth.replace("-", " 年 ")} 月工作量`
+    : "月度工作量";
+  const manufacturerRates = statistics?.manufacturerRates ?? [];
 
   return (
     <div className="app-shell">
@@ -491,10 +596,129 @@ function App() {
             tone="teal"
           />
           <SummaryCard
-            label={`${currentMonth.month} 月工作量`}
+            label={workloadLabel}
             value={statistics?.monthlyWorkload ?? "—"}
             tone="orange"
           />
+        </section>
+
+        <section className="statistics-panel panel" aria-label="统计筛选与厂商合格率">
+          <div className="panel-heading statistics-heading">
+            <div>
+              <p className="section-eyebrow">Statistics</p>
+              <h2>统计条件</h2>
+            </div>
+            <span className="statistics-status" aria-live="polite">
+              {statisticsLoading ? "统计加载中..." : "按条件查看当前数据"}
+            </span>
+          </div>
+          <div className="statistics-controls">
+            <label className="field">
+              <span>统计厂商</span>
+              <select
+                value={statisticsFilters.manufacturer}
+                onChange={(event) =>
+                  setStatisticsFilters((current) => ({
+                    ...current,
+                    manufacturer: event.target.value,
+                  }))
+                }
+              >
+                <option value="">全部厂商</option>
+                {manufacturerOptions.map((manufacturer) => (
+                  <option key={manufacturer} value={manufacturer}>
+                    {manufacturer}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>检测开始日期</span>
+              <input
+                type="date"
+                value={statisticsFilters.inspectionAtFrom}
+                onChange={(event) =>
+                  setStatisticsFilters((current) => ({
+                    ...current,
+                    inspectionAtFrom: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="field">
+              <span>检测结束日期</span>
+              <input
+                type="date"
+                value={statisticsFilters.inspectionAtTo}
+                onChange={(event) =>
+                  setStatisticsFilters((current) => ({
+                    ...current,
+                    inspectionAtTo: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label className="field">
+              <span>工作量月份</span>
+              <input
+                type="month"
+                value={statisticsFilters.workloadMonth}
+                onChange={(event) =>
+                  setStatisticsFilters((current) => ({
+                    ...current,
+                    workloadMonth: event.target.value,
+                  }))
+                }
+              />
+            </label>
+            <button
+              className="button button-primary statistics-refresh"
+              type="button"
+              disabled={statisticsLoading}
+              onClick={() => void refreshStatistics()}
+            >
+              {statisticsLoading ? "刷新中..." : "刷新统计"}
+            </button>
+          </div>
+          {statisticsError && (
+            <div className="statistics-error feedback feedback-error" role="alert">
+              {statisticsError}
+            </div>
+          )}
+          <div className="manufacturer-rates">
+            <div className="manufacturer-rates-heading">
+              <div>
+                <h3>按厂商合格率</h3>
+                <p>统计范围内按厂商汇总设备合格情况。</p>
+              </div>
+            </div>
+            {manufacturerRates.length === 0 ? (
+              <div className="statistics-empty">当前条件下没有厂商合格率数据。</div>
+            ) : (
+              <div className="manufacturer-rates-table-wrap">
+                <table className="manufacturer-rates-table">
+                  <thead>
+                    <tr>
+                      <th>厂商</th>
+                      <th>设备数</th>
+                      <th>合格设备</th>
+                      <th>合格率</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {manufacturerRates.map((rate) => (
+                      <tr key={rate.manufacturer}>
+                        <td>{rate.manufacturer || "未填写厂商"}</td>
+                        <td>{rate.totalDevices}</td>
+                        <td>{rate.qualifiedDevices}</td>
+                        <td>{(rate.qualificationRate * 100).toFixed(1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </section>
 
         <div className="feedback-stack" aria-live="polite">

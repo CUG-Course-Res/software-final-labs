@@ -216,6 +216,108 @@ describe("application services", () => {
       unqualifiedDevices: 1,
       qualificationRate: 0.5,
       monthlyWorkload: 2,
+      manufacturerRates: [
+        {
+          manufacturer: "Acme",
+          totalDevices: 2,
+          qualifiedDevices: 1,
+          qualificationRate: 0.5,
+        },
+      ],
+    });
+  });
+
+  it("groups date-filtered statistics by manufacturer including empty manufacturers", async () => {
+    const { services } = createTestServices();
+    await services.createOrUpdateDevice(
+      deviceInput({
+        productNo: "PT-001",
+        manufacturer: "Acme",
+        inspectionAt: new Date("2026-12-10T08:00:00.000Z"),
+      }),
+    );
+    await services.createOrUpdateDevice(
+      deviceInput({
+        productNo: "PT-002",
+        manufacturer: "Beta",
+        inspectionAt: new Date("2026-12-11T08:00:00.000Z"),
+        details: [
+          {
+            itemCode: "PT1",
+            grade: "A",
+            targetPoint: 5,
+            lowerBound: 4.9,
+            upperBound: 5.1,
+            measuredValue: 5.2,
+          },
+        ],
+      }),
+    );
+    await services.createOrUpdateDevice(
+      deviceInput({
+        productNo: "PT-003",
+        manufacturer: undefined,
+        inspectionAt: new Date("2026-12-12T08:00:00.000Z"),
+      }),
+    );
+    await services.createOrUpdateDevice(
+      deviceInput({
+        productNo: "PT-004",
+        manufacturer: "Beta",
+        inspectionAt: new Date("2026-11-30T08:00:00.000Z"),
+      }),
+    );
+
+    const statistics = await services.calculateStatistics({
+      inspectionAtFrom: new Date("2026-12-01T00:00:00.000Z"),
+      inspectionAtTo: new Date("2026-12-31T23:59:59.999Z"),
+    });
+
+    expect(statistics).toEqual({
+      totalDevices: 3,
+      qualifiedDevices: 2,
+      unqualifiedDevices: 1,
+      qualificationRate: 2 / 3,
+      monthlyWorkload: 0,
+      manufacturerRates: [
+        {
+          manufacturer: "Acme",
+          totalDevices: 1,
+          qualifiedDevices: 1,
+          qualificationRate: 1,
+        },
+        {
+          manufacturer: "Beta",
+          totalDevices: 1,
+          qualifiedDevices: 0,
+          qualificationRate: 0,
+        },
+        {
+          manufacturer: "未填写厂商",
+          totalDevices: 1,
+          qualifiedDevices: 1,
+          qualificationRate: 1,
+        },
+      ],
+    });
+
+    await expect(
+      services.calculateStatistics({
+        manufacturer: "Beta",
+        inspectionAtFrom: new Date("2026-12-01T00:00:00.000Z"),
+        inspectionAtTo: new Date("2026-12-31T23:59:59.999Z"),
+      }),
+    ).resolves.toMatchObject({
+      totalDevices: 1,
+      qualifiedDevices: 0,
+      manufacturerRates: [
+        {
+          manufacturer: "Beta",
+          totalDevices: 1,
+          qualifiedDevices: 0,
+          qualificationRate: 0,
+        },
+      ],
     });
   });
 
