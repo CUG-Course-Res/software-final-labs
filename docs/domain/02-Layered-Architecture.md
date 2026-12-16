@@ -9,7 +9,7 @@
 | Presentation | 接收输入并返回结果 | React 页面、Fastify 路由、参数格式检查 . |
 | Application | 组织一次完整操作 | 创建或更新设备、批量导入、查询统计、生成报告 . |
 | Domain | 保存业务对象和核心规则 | 设备聚合、实验项目判定、整机结果判定 . |
-| Infrastructure | 连接外部技术设施 | Drizzle、PostgreSQL、CSV/Excel 读取、打印和 PDF . |
+| Infrastructure | 连接外部技术设施 | Drizzle、PostgreSQL、CSV/Excel 读取和浏览器打印/PDF 输出 . |
 
 ## Dependency Direction
 
@@ -49,8 +49,8 @@ Infrastructure -> Application / Domain interfaces
 | DeleteDevice | 删除设备及其当前实验数据 . |
 | CalculateStatistics | 按设备计算检测数量、合格率和月度工作量 . |
 | GenerateReport | 根据设备最新数据组装报告输出模型 . |
-| PrintReport | 将报告交给打印实现 . |
-| ExportReportPdf | 将报告交给 PDF 实现 . |
+| RenderReport | 将当前设备数据转换为报告预览模型 . |
+| PrintOrExportReport | 将报告交给浏览器打印入口 ; 用户可在打印对话框选择打印机或保存为 PDF . |
 
 ## Repository Interfaces
 
@@ -60,14 +60,16 @@ Infrastructure -> Application / Domain interfaces
 | DeviceQuery | 查询设备列表和统计结果 | Drizzle 查询实现 . |
 | InputFileReader | 读取 CSV/Excel 并转换为统一输入 | 文件解析实现 . |
 | ReportRenderer | 将设备数据转换为报告内容 | 报告渲染实现 . |
-| ReportPrinter | 执行打印 | 打印实现 . |
-| PdfExporter | 执行 PDF 导出 | PDF 实现 . |
+| BrowserReportOutput | 提供报告页面、打印样式和浏览器打印入口 | React 报告视图与 `window.print()` . |
 
 ## Infrastructure Modules
 
 - `persistence` : 数据库连接、Drizzle schema 和仓储实现 .
 - `file-import` : CSV/Excel 读取、按产品编号归组和错误记录 .
-- `report-output` : 报告渲染、打印和 PDF 导出 .
+- `report-output` : 报告渲染、打印样式和浏览器打印/PDF 输出 .
 - `http` : Fastify 路由、依赖组装和服务启动 .
 
 文件解析器只负责把输入转换成统一数据 , 不负责改变领域判定规则 .
+
+报告输出不在服务端保存独立文件 . 系统展示当前报告并调用浏览器打印
+入口 ; PDF 由浏览器打印对话框保存 .

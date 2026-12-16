@@ -100,3 +100,20 @@ The API test checks `/health` . The domain package tests the current device rule
 ```bash
 yarn workspace @software-final/api db:verify
 ```
+
+## Report Output
+
+The report preview uses the browser print dialog . Choose a physical printer
+for printing or choose the browser's "Save as PDF" destination to export a
+PDF . The project does not keep an independent PDF file or report history .
+
+## Troubleshooting
+
+- If the API port is occupied , change `PORT` in `.env` and set `VITE_API_URL`
+  to the same API address before starting the web app .
+- If PostgreSQL connection fails , check that PostgreSQL is running , the
+  database in `DATABASE_URL` exists , and the local user can connect to it .
+- If migration fails , run it again after correcting `DATABASE_URL` . Do not
+  delete the migration table or existing data as a first response .
+- If the browser shows `API 未连接` , confirm the API health URL and
+  `VITE_API_URL` use the same host and port , then refresh the page .
