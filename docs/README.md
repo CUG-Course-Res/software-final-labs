@@ -1,11 +1,15 @@
 # 互感器二次压降检测仪检定信息管理系统
 
-- [./assignment/](./assignment/) 考核要求
-- [./submission-requirements.md](./submission-requirements.md) 提交要求
-- [./understanding/](./understanding/) 入门笔记
-- [./domain/](./domain/) 领域设计
+## Directory Guide
+
+- [./assignment/](./assignment/) 课程考核要求
+- [./api-arch/](./api-arch/) API 架构说明
 - [./development/](./development/) 开发指南
-- [./report/](./report/) 报告模板
+- [./domain/](./domain/) 领域设计
+- [./figures/](./figures/) 项目说明使用的图
+- [./report/](./report/) 课程报告模板
+- [./understanding/](./understanding/) 项目理解与业务假设
+- [./submission-requirements.md](./submission-requirements.md) 提交要求
 
 ## 用例图
 
