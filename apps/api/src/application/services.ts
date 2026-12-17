@@ -169,15 +169,16 @@ function toDeviceListPage(
   const items = devices.map(toDeviceListItem);
   const pageSize = normalizePageSize(query.pageSize);
   const page = normalizePage(query.page);
-  const start = (page - 1) * pageSize;
-  const pageItems = items.slice(start, start + pageSize);
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const normalizedPage = Math.min(page, totalPages);
+  const start = (normalizedPage - 1) * pageSize;
+  const pageItems = items.slice(start, start + pageSize);
 
   return {
     items: pageItems,
     devices: pageItems,
     total: items.length,
-    page: Math.min(page, totalPages),
+    page: normalizedPage,
     pageSize,
     totalPages,
   };
