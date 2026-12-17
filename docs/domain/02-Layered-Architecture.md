@@ -9,6 +9,45 @@
 | 领域层 | `TestDetail` 判断 CT1 是否合格 , `Device` 汇总所有项目的结果 . | [packages/domain/src/](../../packages/domain/src/) |
 | 基础设施层 | 用 Drizzle 在同一个 PostgreSQL 事务中写入设备和实验明细 . | [device-repository.ts](../../apps/api/src/infrastructure/device-repository.ts) |
 
+## DDD 依赖关系图
+
+```mermaid
+flowchart TB
+    subgraph Presentation["表现层"]
+        direction LR
+        Web["React 前端"]
+        HTTP["Fastify 路由"]
+        Web -->|HTTP| HTTP
+    end
+
+    subgraph Application["应用层"]
+        direction LR
+        Services["Application Services"]
+        Ports["端口接口"]
+        Services -->|依赖| Ports
+    end
+
+    subgraph Domain["领域层"]
+        direction LR
+        Device["Device 聚合根"]
+        Detail["TestDetail"]
+        Device -->|包含| Detail
+    end
+
+    subgraph Infrastructure["基础设施层"]
+        direction LR
+        Repository["Drizzle Repository"]
+        Database[("PostgreSQL")]
+        Repository -->|读写| Database
+    end
+
+    Presentation -->|调用用例| Application
+    Application -->|执行业务行为| Domain
+    Infrastructure -.->|实现端口接口| Application
+```
+
+实线表示调用或数据关系 , 虚线表示基础设施层实现应用层接口 . 领域层不依赖 Fastify、React 或 PostgreSQL .
+
 ## 依赖关系
 
 应用层通过接口访问数据库 . [app.ts](../../apps/api/src/app.ts) 在启动时把具体实现传给 `createApplicationServices()` .
