@@ -19,3 +19,6 @@ coverage/
 
 # Yarn
 .yarn/install-state.gz
+
+# 随机生成的 100 台设备 , 1000 条检测数据的压测数据 
+example/demo-100-devices-1000-rows.csv

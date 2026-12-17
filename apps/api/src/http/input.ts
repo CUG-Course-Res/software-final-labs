@@ -1,5 +1,7 @@
 import type {
   DeviceListQuery,
+  DeviceListSortBy,
+  DeviceListSortOrder,
   ImportDeviceRow,
   SaveDeviceInput,
   StatisticsInput,
@@ -26,17 +28,41 @@ export function parseSaveDeviceInput(value: unknown): SaveDeviceInput {
 export function parseDeviceListQuery(value: unknown): DeviceListQuery {
   const query = expectRecord(value, "query");
   const result = optionalQueryString(query, "result");
+  const sortBy = optionalQueryString(query, "sortBy");
+  const sortOrder = optionalQueryString(query, "sortOrder");
 
   if (result !== undefined && result !== "qualified" && result !== "unqualified") {
     throw new ApiInputError(
       'query parameter "result" must be "qualified" or "unqualified".',
     );
   }
+  if (
+    sortBy !== undefined &&
+    sortBy !== "productNo" &&
+    sortBy !== "inspectionAt" &&
+    sortBy !== "updatedAt"
+  ) {
+    throw new ApiInputError(
+      'query parameter "sortBy" must be "productNo", "inspectionAt", or "updatedAt".',
+    );
+  }
+  if (sortOrder !== undefined && sortOrder !== "asc" && sortOrder !== "desc") {
+    throw new ApiInputError(
+      'query parameter "sortOrder" must be "asc" or "desc".',
+    );
+  }
 
   return {
     productNo: optionalQueryString(query, "productNo"),
+    search: optionalQueryString(query, "search"),
     manufacturer: optionalQueryString(query, "manufacturer"),
     result,
+    inspectionAtFrom: optionalQueryDate(query, "inspectionAtFrom"),
+    inspectionAtTo: optionalQueryDate(query, "inspectionAtTo"),
+    sortBy: sortBy as DeviceListSortBy | undefined,
+    sortOrder: sortOrder as DeviceListSortOrder | undefined,
+    page: parsePositiveIntegerQuery(query, "page"),
+    pageSize: parsePositiveIntegerQuery(query, "pageSize"),
   };
 }
 
@@ -240,6 +266,17 @@ function optionalIntegerQuery(
   }
 
   return parsed;
+}
+
+function parsePositiveIntegerQuery(
+  record: RecordValue,
+  key: string,
+): number | undefined {
+  const value = optionalIntegerQuery(record, key);
+  if (value !== undefined && value < 1) {
+    throw new ApiInputError(`query parameter "${key}" must be a positive integer.`);
+  }
+  return value;
 }
 
 function requiredInteger(

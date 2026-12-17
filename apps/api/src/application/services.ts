@@ -9,6 +9,8 @@ import type {
   ClockPort,
   CreateOrUpdateDeviceOutput,
   DeleteDeviceOutput,
+  DeviceListItem,
+  DeviceListPage,
   DeviceListQuery,
   ImportDeviceError,
   ImportDeviceRow,
@@ -27,7 +29,7 @@ export interface ApplicationServices {
     input: SaveDeviceInput,
   ): Promise<CreateOrUpdateDeviceOutput>;
   getDevice(productNo: string): Promise<DeviceSnapshot | null>;
-  listDevices(query?: DeviceListQuery): Promise<readonly DeviceSnapshot[]>;
+  listDevices(query?: DeviceListQuery): Promise<DeviceListPage>;
   deleteDevice(productNo: string): Promise<DeleteDeviceOutput>;
   calculateStatistics(input?: StatisticsInput): Promise<StatisticsOutput>;
   generateReport(productNo: string): Promise<ReportOutput>;
@@ -78,7 +80,14 @@ export function createApplicationServices(
       return device?.toSnapshot() ?? null;
     },
 
-    listDevices: (query) => ports.deviceQuery.list(query),
+    listDevices: async (query) => {
+      if (ports.deviceQuery.listPage) {
+        return ports.deviceQuery.listPage(query);
+      }
+
+      const devices = await ports.deviceQuery.list(query);
+      return toDeviceListPage(devices, query);
+    },
 
     deleteDevice: async (productNo) => {
       const normalizedProductNo = productNo.trim();
@@ -152,6 +161,48 @@ const systemClock: ClockPort = {
 };
 
 const EMPTY_MANUFACTURER_LABEL = "未填写厂商";
+
+function toDeviceListPage(
+  devices: readonly DeviceSnapshot[],
+  query: DeviceListQuery = {},
+): DeviceListPage {
+  const items = devices.map(toDeviceListItem);
+  const pageSize = normalizePageSize(query.pageSize);
+  const page = normalizePage(query.page);
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const normalizedPage = Math.min(page, totalPages);
+  const start = (normalizedPage - 1) * pageSize;
+  const pageItems = items.slice(start, start + pageSize);
+
+  return {
+    items: pageItems,
+    devices: pageItems,
+    total: items.length,
+    page: normalizedPage,
+    pageSize,
+    totalPages,
+  };
+}
+
+function toDeviceListItem(device: DeviceSnapshot): DeviceListItem {
+  return {
+    productNo: device.productNo,
+    productName: device.productName,
+    manufacturer: device.manufacturer,
+    model: device.model,
+    inspectionAt: new Date(device.inspectionAt.getTime()),
+    updatedAt: new Date(device.updatedAt.getTime()),
+    result: device.result,
+  };
+}
+
+function normalizePage(value: number | undefined): number {
+  return Number.isInteger(value) && value && value > 0 ? value : 1;
+}
+
+function normalizePageSize(value: number | undefined): number {
+  return Number.isInteger(value) && value && value > 0 ? Math.min(value, 100) : 20;
+}
 
 function groupManufacturerRates(
   devices: readonly DeviceSnapshot[],

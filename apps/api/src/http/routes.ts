@@ -42,11 +42,11 @@ export function registerRoutes(
 
   app.get("/api/devices", async (request) => {
     const services = dependencies.getServices();
-    const devices = await services.listDevices(
+    const page = await services.listDevices(
       parseDeviceListQuery(request.query),
     );
 
-    return { devices };
+    return page;
   });
 
   app.get("/api/devices/:productNo/report", async (request) => {
