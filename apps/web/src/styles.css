@@ -19,6 +19,10 @@
   --danger: #b44b4b;
 }
 
+html {
+  overflow-x: hidden;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -27,6 +31,7 @@ body {
   min-width: 320px;
   margin: 0;
   background: var(--canvas);
+  overflow-x: hidden;
 }
 
 button,
@@ -1238,6 +1243,84 @@ input:disabled {
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
+  }
+
+  .details-table-wrap {
+    overflow: visible;
+  }
+
+  .details-table {
+    min-width: 0;
+  }
+
+  .details-table thead {
+    display: none;
+  }
+
+  .details-table,
+  .details-table tbody,
+  .details-table tr,
+  .details-table td {
+    display: block;
+  }
+
+  .details-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-top: 1px solid #edf1f3;
+  }
+
+  .details-table td {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+  }
+
+  .details-table td::before {
+    color: #647680;
+    font-size: 0.7rem;
+    font-weight: 800;
+  }
+
+  .details-table td:nth-child(1)::before {
+    content: "项目";
+  }
+
+  .details-table td:nth-child(2)::before {
+    content: "档位";
+  }
+
+  .details-table td:nth-child(3)::before {
+    content: "目标点";
+  }
+
+  .details-table td:nth-child(4)::before {
+    content: "下限";
+  }
+
+  .details-table td:nth-child(5)::before {
+    content: "上限";
+  }
+
+  .details-table td:nth-child(6)::before {
+    content: "实测值";
+  }
+
+  .details-table td:nth-child(7)::before {
+    content: "已保存结果";
+  }
+
+  .details-table td:nth-child(8) {
+    align-self: end;
+    justify-items: end;
+  }
+
+  .details-table td:nth-child(8)::before {
+    content: "操作";
+    justify-self: end;
   }
 }
 
