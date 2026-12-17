@@ -118,9 +118,16 @@ describe("device HTTP API", () => {
 
     const list = await app.inject({
       method: "GET",
-      url: "/api/devices?manufacturer=Acme&result=unqualified",
+      url: "/api/devices?search=PT-001&manufacturer=Acme&result=unqualified&sortBy=productNo&sortOrder=desc&page=1&pageSize=1",
     });
     expect(list.statusCode).toBe(200);
+    expect(list.json()).toMatchObject({
+      page: 1,
+      pageSize: 1,
+      total: 1,
+      totalPages: 1,
+    });
+    expect(list.json().items).toHaveLength(1);
     expect(list.json().devices).toHaveLength(1);
     expect(list.json().devices[0].productNo).toBe("PT-001");
 
