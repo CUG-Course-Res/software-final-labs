@@ -9,6 +9,9 @@ node_modules/
 dist/
 coverage/
 
+# Vite / Vitest caches
+**/.vite/
+
 # Environment files
 .env
 .env.*
