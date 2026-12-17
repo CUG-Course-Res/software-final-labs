@@ -8,14 +8,44 @@ import type {
 
 export type SaveDeviceInput = Omit<DeviceInput, "updatedAt">;
 
+export type DeviceListSortBy = "productNo" | "inspectionAt" | "updatedAt";
+export type DeviceListSortOrder = "asc" | "desc";
+
 export interface DeviceListQuery {
   readonly productNo?: string;
+  readonly search?: string;
   readonly manufacturer?: string;
   readonly result?: DeviceResult;
+  readonly inspectionAtFrom?: Date;
+  readonly inspectionAtTo?: Date;
+  readonly sortBy?: DeviceListSortBy;
+  readonly sortOrder?: DeviceListSortOrder;
+  readonly page?: number;
+  readonly pageSize?: number;
+}
+
+export interface DeviceListItem {
+  readonly productNo: string;
+  readonly productName?: string;
+  readonly manufacturer?: string;
+  readonly model?: string;
+  readonly inspectionAt: Date;
+  readonly updatedAt: Date;
+  readonly result: DeviceResult;
+}
+
+export interface DeviceListPage {
+  readonly items: readonly DeviceListItem[];
+  readonly devices: readonly DeviceListItem[];
+  readonly total: number;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly totalPages: number;
 }
 
 export interface DeviceQueryPort {
   list(query?: DeviceListQuery): Promise<readonly DeviceSnapshot[]>;
+  listPage?(query?: DeviceListQuery): Promise<DeviceListPage>;
 }
 
 export interface ClockPort {

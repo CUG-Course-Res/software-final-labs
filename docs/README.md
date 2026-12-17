@@ -26,24 +26,48 @@ stateDiagram-v2
     state "空闲" as Idle
     state "接收数据中" as Input
     state "保存中" as Saving
-    state "管理检定数据中" as Manage
+    state "设备列表页" as DeviceList
+    state "设备详情页" as DeviceDetail
     state "查询统计中" as Query
     state "查看报告中" as Report
 
     [*] --> Idle : 启动
     Idle --> Input : 手动录入或批量导入
     Input --> Saving : 提交数据
-    Saving --> Manage : 保存成功
-    Idle --> Manage : 打开已有记录
-    Manage --> Input : 修改数据
-    Manage --> Idle : 结束管理或删除完成
+    Saving --> DeviceDetail : 保存成功
+    Idle --> DeviceList : 打开设备管理
+    DeviceList --> DeviceList : 搜索、筛选、排序或翻页
+    DeviceList --> DeviceDetail : 打开设备或新建设备
+    DeviceDetail --> DeviceDetail : 修改并保存当前数据
+    DeviceDetail --> DeviceList : 返回列表或删除完成
     Idle --> Query : 提交查询条件
     Query --> Idle : 关闭结果
-    Query --> Report : 选取记录生成报告
-    Manage --> Report : 生成报告
+    DeviceDetail --> Report : 生成报告
     Report --> Report : 打印或导出 PDF
-    Report --> Manage : 结束预览
+    Report --> DeviceDetail : 结束预览
     Idle --> [*] : 退出
+```
+
+## 设备管理界面设计
+
+设备数量较多时 , 设备管理采用列表页和详情页两级结构 . 列表页只展示设备摘要并负责定位设备 , 详情页负责查看完整实验明细、修改、删除和报告操作 . 列表查询使用服务端分页 , 避免一次加载全部设备数据 .
+
+```mermaid
+flowchart LR
+    List[设备列表页<br/>关键词、厂商、结果、排序、分页]
+    New[新建设备详情页]
+    Detail[设备详情页<br/>设备信息、实验明细、整机结果]
+    Report[报告预览<br/>打印或导出 PDF]
+
+    List -->|选择设备| Detail
+    List -->|新建设备| New
+    List -->|服务端查询| List
+    New -->|保存| Detail
+    Detail -->|返回| List
+    Detail -->|修改并保存| Detail
+    Detail -->|删除并确认| List
+    Detail -->|预览| Report
+    Report -->|结束预览| Detail
 ```
 
 ## 实体属性图
@@ -62,7 +86,7 @@ flowchart TB
     subgraph UI[界面交互层]
         direction LR
         A1[检定数据录入]
-        A2[设备当前数据管理]
+        A2[设备列表与详情管理]
         A3[查询与统计]
         A4[报告预览与输出]
         A1 ~~~ A2 ~~~ A3 ~~~ A4
@@ -127,8 +151,20 @@ classDiagram
     class ApplicationServices {
         +createOrUpdateDevice()
         +importDevices()
+        +listDevices()
+        +getDevice()
+        +deleteDevice()
         +calculateStatistics()
         +generateReport()
+    }
+    class DeviceListQuery {
+        +search
+        +manufacturer
+        +result
+        +page
+        +pageSize
+        +sortBy
+        +sortOrder
     }
     class ReportView {
         +preview()
@@ -137,6 +173,7 @@ classDiagram
     Device "1" *-- "1..*" 实验明细 : 当前数据
     ApplicationServices ..> Device : 创建或更新
     ApplicationServices ..> DeviceRepository : 读取和保存
+    ApplicationServices ..> DeviceListQuery : 分页查询
     ApplicationServices ..> ReportView : 提供报告数据
 ```
 
@@ -159,9 +196,9 @@ sequenceDiagram
     activate D
     D-->>S: 入库成功
     deactivate D
-    S-->>U: 列出已保存设备
+    S-->>U: 展示分页设备列表
     deactivate S
-    U->>S: 选取一台设备预览
+    U->>S: 打开一台设备的详情页
     activate S
     S->>D: 按产品编号读取最新数据
     activate D
@@ -189,7 +226,7 @@ sequenceDiagram
     participant B as 浏览器打印入口
 
     activate U
-    U->>S: 打开已有设备
+    U->>S: 从设备列表打开详情页
     activate S
     S->>D: 按产品编号读取当前数据
     activate D
