@@ -1,0 +1,6 @@
+productNo,productName,manufacturer,model,origin,productionDate,inspectionAt,itemCode,grade,targetPoint,lowerBound,upperBound,measuredValue
+CSV-DEMO-2026-001,便携式二次压降检测仪,华东计量设备,HD-2000A,中国江苏,2024-03-18,2026-12-17,PT-A,100 V,20,19.5,20.5,20.02
+CSV-DEMO-2026-001,便携式二次压降检测仪,华东计量设备,HD-2000A,中国江苏,2024-03-18,2026-12-17,CT-A,5 A,5,4.85,5.15,5.03
+CSV-DEMO-2026-002,台式二次压降检测仪,北方计量科技,BF-310,中国北京,2022-11-06,2026-12-17,PT-B,100 V,100,98,102,103.2
+CSV-DEMO-2026-002,台式二次压降检测仪,北方计量科技,BF-310,中国北京,2022-11-06,2026-12-17,CT-B,5 A,5,4.8,5.2,5.01
+CSV-DEMO-2026-003,现场二次压降检测仪,西南电测,SW-7C,中国四川,2025-01-22,2026-12-17,PT-C,57.7 V,60,58.8,61.2,59.4
